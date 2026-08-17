@@ -6,13 +6,14 @@
 # exported as csv with raw O2, resampled in software
 # No changes in oxygen consumption rate, close to zero
 library(tidyverse)
+library(ggplot2)
 
 # Exp 1---------------------------
 exp1<- as_tibble(read.csv ("o2exp1long.csv"))
 exp1 <- exp1[-c(2,4,5,6,9,11)] # removing metadata
 
-exp1<- exp1 %>% 
-  mutate(Cell.Type = if_else(Cell.Type == "", "empty", Cell.Type))
+# exp1<- exp1 %>% 
+#  mutate(Cell.Type = if_else(Cell.Type == "", "empty", Cell.Type))
 # mutate cell type so that if cell type row is blank, write "empty". If there's something in it keep what was in that column
 
 
@@ -20,16 +21,16 @@ exp1<- exp1 %>%
 exp2<- as_tibble(read.csv ("o2exp2.csv"))
 exp2 <- exp2[-c(2,4,5,6,9,11)] # removing metadata
 
-exp2<- exp2 %>% 
-  mutate(cells..all = if_else(cells..all == "", "empty", cells..all))
+#exp2<- exp2 %>% 
+#  mutate(cells..all = if_else(cells..all == "", "empty", cells..all))
 # mutate cell type so that if cell type row is blank, write "empty". If there's something in it keep what was in that column
 
 # Exp 3 --------------------------
 exp3 <- as_tibble(read.csv("o2exp3.csv"))
 exp3<- exp3[-c(2,4,5,6,9,11)]
 
-exp2<- exp2 %>% 
-  mutate(Cells = if_else(Cells == "", "empty", Cells))
+#exp2<- exp2 %>% 
+#  mutate(Cells = if_else(Cells == "", "empty", Cells))
 
 # Combining and plotting ----------------------------------
 
@@ -103,8 +104,7 @@ exp3timezero$exp = "3"
 
 
 combined<- rbind(exp1timezero, exp2timezero, exp3timezero)  %>% 
-  
-  filter(time_zero>-60 & time_zero < 2800) %>% 
+#  filter(time_zero>-60 & time_zero < 2800) %>% 
   group_by(time_zero, cells) %>% 
   summarise(
   mean = mean(value), 
@@ -126,6 +126,21 @@ theme(
   panel.border = element_blank(),    
   legend.background = element_blank()
 )
+
+
+# just the wells with cells in them
+ggplot(
+  data = combined %>% filter(cells=="cells"), aes(x=  hours, y= mean)) + 
+  geom_line(aes(colour=cells)) +
+  geom_ribbon(
+    aes(ymin=mean-sem, ymax= mean + sem, fill = cells), alpha= 0.5) +
+  scale_y_continuous(expand= c(0,0))  + xlim(-5, 48)+
+  theme_clean() + labs(y= "oxygen (uM)") +
+  theme(
+    panel.border = element_blank(),    
+    legend.background = element_blank()
+  )
+
 
 
 
